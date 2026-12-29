@@ -1,0 +1,50 @@
+
+services:
+
+  eureka-service:
+    image: eureka-service-registry
+    container_name: eureka-sr-con
+    ports:
+      - "8761:8761"
+    networks:
+      - local-network
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8761"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  stripe-provider-service:
+    image: stripe-provider-service
+    container_name: stripe-provider-con
+    ports:
+      - "8083:8083"
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker-local
+    env_file:
+      - ./.env
+    depends_on:
+      eureka-service:
+        condition: service_healthy
+    networks:
+      - local-network
+
+  payment-validation-service:
+    image: payment-validation-service
+    container_name: validation-service-con
+    ports:
+      - "8081:8081"
+    environment:
+      - SPRING_PROFILES_ACTIVE=docker-local
+    depends_on:
+      eureka-service:
+        condition: service_healthy
+    networks:
+      - local-network
+
+networks:
+  local-network:
+    name: local-network
+    driver: bridge
+ 
